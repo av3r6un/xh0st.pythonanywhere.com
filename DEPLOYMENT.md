@@ -23,7 +23,7 @@ Required files:
 In the project root create `.env`:
 
 ```env
-TMDB_KEY=your_real_tmdb_key
+TMDB_TOKEN=your_real_tmdb_read_access_token
 TMDB_BASE_URL=https://api.themoviedb.org/3
 APP_HOST=127.0.0.1
 APP_PORT=8080
@@ -135,7 +135,7 @@ If the app does not start, check:
 - Web app `Error log`
 - Web app `Server log`
 - `.env` exists in the project root
-- `TMDB_KEY` is valid
+- `TMDB_TOKEN` is valid
 - the virtualenv path is correct
 - dependencies were installed into that virtualenv
 

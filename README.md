@@ -5,7 +5,7 @@ Small WSGI-friendly TMDB proxy app for PythonAnywhere.
 ## Setup
 
 1. Create `.env` from `.env.example`
-2. Fill `TMDB_KEY`
+2. Fill `TMDB_TOKEN`
 3. Install dependencies:
 
 ```bash
@@ -36,3 +36,4 @@ For PythonAnywhere WSGI, use `wsgi.py`.
 - IMDB lookup resolves through TMDB's official `find/{external_id}` API using `external_source=imdb_id`
 - This app does not include accounts or authentication
 - TMDB requests are performed with `aiohttp`
+- TMDB authentication uses `Authorization: Bearer <API Read Access Token>`

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from aiohttp import ClientError, ClientSession
+from aiohttp import ClientError, ClientSession, ContentTypeError
 
 from backend.config import Config
 from backend.errors import JSRError
@@ -8,12 +8,12 @@ from backend.errors import JSRError
 
 class TMDBService:
   allowed_media_types = {'movie', 'tv'}
-  image_base_url = 'https://image.tmdb.org/t/p/w780'
+  image_base_url = 'https://image.tmdb.org/t/p/w1280'
 
   @classmethod
   async def search(cls, config: Config, query: str, page: str) -> dict:
-    if not config.tmdb_key:
-      raise JSRError(message='TMDB_KEY is not configured', status=500)
+    if not config.tmdb_token:
+      raise JSRError(message='TMDB bearer token is not configured', status=500)
     if not query:
       raise JSRError(message='query is required')
 
@@ -39,8 +39,8 @@ class TMDBService:
 
   @classmethod
   async def get_media(cls, config: Config, media_type: str, tmdb_id: str) -> dict:
-    if not config.tmdb_key:
-      raise JSRError(message='TMDB_KEY is not configured', status=500)
+    if not config.tmdb_token:
+      raise JSRError(message='TMDB bearer token is not configured', status=500)
     if media_type not in cls.allowed_media_types:
       raise JSRError(message='media_type must be movie or tv')
 
@@ -49,8 +49,8 @@ class TMDBService:
 
   @classmethod
   async def get_media_by_imdb(cls, config: Config, imdb_id: str) -> dict:
-    if not config.tmdb_key:
-      raise JSRError(message='TMDB_KEY is not configured', status=500)
+    if not config.tmdb_token:
+      raise JSRError(message='TMDB bearer token is not configured', status=500)
     if not imdb_id:
       raise JSRError(message='imdb_id is required')
 
@@ -98,8 +98,8 @@ class TMDBService:
 
   @classmethod
   async def get_episode(cls, config: Config, tmdb_id: str, season_number: str, episode_number: str) -> dict:
-    if not config.tmdb_key:
-      raise JSRError(message='TMDB_KEY is not configured', status=500)
+    if not config.tmdb_token:
+      raise JSRError(message='TMDB bearer token is not configured', status=500)
 
     media_uid = cls._parse_positive_int(tmdb_id, field='tmdb_id')
     season = cls._parse_positive_int(season_number, field='season_number')
@@ -109,13 +109,27 @@ class TMDBService:
   @classmethod
   async def _request(cls, config: Config, path: str, params: dict | None = None) -> dict:
     request_params = dict(params or {})
-    request_params['api_key'] = config.tmdb_key
+    headers = dict(
+      Authorization=f'Bearer {config.tmdb_token}',
+      Accept='application/json',
+      **{'User-Agent': 'xh0st-tmdb-proxy/1.0'},
+    )
 
     timeout = 20
     try:
       async with ClientSession() as session:
-        async with session.get(f'{config.tmdb_base_url}{path}', params=request_params, timeout=timeout) as resp:
-          payload = await resp.json()
+        async with session.get(
+          f'{config.tmdb_base_url}{path}',
+          params=request_params,
+          headers=headers,
+          timeout=timeout,
+        ) as resp:
+          try:
+            payload = await resp.json()
+          except ContentTypeError:
+            text = await resp.text()
+            payload = dict(message=text[:500] or 'TMDB returned a non-JSON response')
+
           if resp.status >= 400:
             message = payload.get('status_message') or payload.get('message') or 'TMDB request failed'
             status = 404 if resp.status == 404 else 502
@@ -125,7 +139,13 @@ class TMDBService:
     except JSRError:
       raise
     except ClientError as exc:
-      raise JSRError('tmdb_unavailable', message='Unable to reach TMDB', status=502) from exc
+      raise JSRError(
+        'tmdb_unavailable',
+        message=f'Unable to reach TMDB: {exc.__class__.__name__}: {exc}',
+        status=502,
+      ) from exc
+    except TimeoutError as exc:
+      raise JSRError('tmdb_timeout', message='TMDB request timed out', status=504) from exc
 
   @staticmethod
   def _parse_positive_int(value: str, field: str) -> int:
