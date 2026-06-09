@@ -1,5 +1,3 @@
-import asyncio
-
 from flask import Blueprint, current_app, jsonify, request
 
 from backend.errors import JSRError, error_response
@@ -15,7 +13,7 @@ def search_media():
   page = request.args.get('page', '1')
 
   try:
-    result = asyncio.run(TMDBService.search(current_app.config['APP_CONFIG'], query, page))
+    result = TMDBService.search(current_app.config['APP_CONFIG'], query, page)
     return jsonify(result)
   except JSRError as error:
     return error_response(error)
@@ -27,7 +25,7 @@ def get_media(media_type: str, tmdb_id: str):
   tmdb_id = tmdb_id.strip()
 
   try:
-    result = asyncio.run(TMDBService.get_media(current_app.config['APP_CONFIG'], media_type, tmdb_id))
+    result = TMDBService.get_media(current_app.config['APP_CONFIG'], media_type, tmdb_id)
     return jsonify(result)
   except JSRError as error:
     return error_response(error)
@@ -38,7 +36,7 @@ def get_media_by_imdb(imdb_id: str):
   imdb_id = imdb_id.strip()
 
   try:
-    result = asyncio.run(TMDBService.get_media_by_imdb(current_app.config['APP_CONFIG'], imdb_id))
+    result = TMDBService.get_media_by_imdb(current_app.config['APP_CONFIG'], imdb_id)
     return jsonify(result)
   except JSRError as error:
     return error_response(error)
@@ -51,9 +49,7 @@ def get_episode(tmdb_id: str, season_number: str, episode_number: str):
   episode_number = episode_number.strip()
 
   try:
-    result = asyncio.run(
-      TMDBService.get_episode(current_app.config['APP_CONFIG'], tmdb_id, season_number, episode_number)
-    )
+    result = TMDBService.get_episode(current_app.config['APP_CONFIG'], tmdb_id, season_number, episode_number)
     return jsonify(result)
   except JSRError as error:
     return error_response(error)

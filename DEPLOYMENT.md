@@ -143,4 +143,4 @@ If the app does not start, check:
 
 This app is served through WSGI, which is what PythonAnywhere expects.
 
-TMDB requests still use `aiohttp` internally, but the public web app itself now runs as a standard WSGI app.
+TMDB requests use a synchronous HTTP client, which fits PythonAnywhere's WSGI web app model better.

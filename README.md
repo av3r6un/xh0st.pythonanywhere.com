@@ -35,5 +35,5 @@ For PythonAnywhere WSGI, use `wsgi.py`.
 - Media and episode endpoints return TMDB detailed payloads as-is
 - IMDB lookup resolves through TMDB's official `find/{external_id}` API using `external_source=imdb_id`
 - This app does not include accounts or authentication
-- TMDB requests are performed with `aiohttp`
+- TMDB requests are performed with `requests`
 - TMDB authentication uses `Authorization: Bearer <API Read Access Token>`
