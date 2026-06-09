@@ -48,6 +48,55 @@ class TMDBService:
     return await cls._request(config, f'/{media_type}/{media_uid}')
 
   @classmethod
+  async def get_media_by_imdb(cls, config: Config, imdb_id: str) -> dict:
+    if not config.tmdb_key:
+      raise JSRError(message='TMDB_KEY is not configured', status=500)
+    if not imdb_id:
+      raise JSRError(message='imdb_id is required')
+
+    payload = await cls._request(
+      config,
+      f'/find/{imdb_id}',
+      params=dict(external_source='imdb_id'),
+    )
+
+    movie_results = payload.get('movie_results') or []
+    if movie_results:
+      tmdb_id = movie_results[0].get('id')
+      if not tmdb_id: raise JSRError('not_found', message=f'IMDB ID [{imdb_id}] did not return a TMDB movie id', status=404)
+      details = await cls.get_media(config, 'movie', str(tmdb_id))
+      return dict(media_type='movie', tmdb_id=tmdb_id, data=details)
+
+    tv_results = payload.get('tv_results') or []
+    if tv_results:
+      tmdb_id = tv_results[0].get('id')
+      if not tmdb_id: raise JSRError('not_found', message=f'IMDB ID [{imdb_id}] did not return a TMDB tv id', status=404)
+      details = await cls.get_media(config, 'tv', str(tmdb_id))
+      return dict(media_type='tv', tmdb_id=tmdb_id, data=details)
+
+    season_results = payload.get('tv_season_results') or []
+    if season_results:
+      season = season_results[0]
+      return dict(
+        media_type='tv_season',
+        tmdb_id=season.get('id'),
+        data=season,
+      )
+
+    episode_results = payload.get('tv_episode_results') or []
+    if episode_results:
+      episode = episode_results[0]
+      show_id = episode.get('show_id')
+      season_number = episode.get('season_number')
+      episode_number = episode.get('episode_number')
+      if show_id and season_number and episode_number:
+        details = await cls.get_episode(config, str(show_id), str(season_number), str(episode_number))
+        return dict(media_type='tv_episode', tmdb_id=episode.get('id'), data=details)
+      return dict(media_type='tv_episode', tmdb_id=episode.get('id'), data=episode)
+
+    raise JSRError('not_found', message=f'Media not found for IMDB ID [{imdb_id}]', status=404)
+
+  @classmethod
   async def get_episode(cls, config: Config, tmdb_id: str, season_number: str, episode_number: str) -> dict:
     if not config.tmdb_key:
       raise JSRError(message='TMDB_KEY is not configured', status=500)

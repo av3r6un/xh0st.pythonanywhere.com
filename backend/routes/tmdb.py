@@ -33,6 +33,17 @@ def get_media(media_type: str, tmdb_id: str):
     return error_response(error)
 
 
+@tmdb.get('/api/media/<imdb_id>')
+def get_media_by_imdb(imdb_id: str):
+  imdb_id = imdb_id.strip()
+
+  try:
+    result = asyncio.run(TMDBService.get_media_by_imdb(current_app.config['APP_CONFIG'], imdb_id))
+    return jsonify(result)
+  except JSRError as error:
+    return error_response(error)
+
+
 @tmdb.get('/api/tv/<tmdb_id>/seasons/<season_number>/episodes/<episode_number>')
 def get_episode(tmdb_id: str, season_number: str, episode_number: str):
   tmdb_id = tmdb_id.strip()

@@ -116,6 +116,7 @@ Test:
 - `/api/search?query=dark`
 - `/api/media/movie/603`
 - `/api/media/tv/1399`
+- `/api/media/tt0133093`
 - `/api/tv/1399/seasons/1/episodes/1`
 
 ## 10. When you change code
