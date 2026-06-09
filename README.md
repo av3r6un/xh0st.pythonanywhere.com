@@ -1,0 +1,36 @@
+# TMDB Proxy
+
+Small WSGI-friendly TMDB proxy app for PythonAnywhere.
+
+## Setup
+
+1. Create `.env` from `.env.example`
+2. Fill `TMDB_KEY`
+3. Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+4. Run locally:
+
+```bash
+python app.py
+```
+
+For PythonAnywhere WSGI, use `wsgi.py`.
+
+## Endpoints
+
+- `GET /api/health`
+- `GET /api/search?query=dark&page=1`
+- `GET /api/media/movie/603`
+- `GET /api/media/tv/1399`
+- `GET /api/tv/1399/seasons/1/episodes/1`
+
+## Notes
+
+- Search returns compact items with `tmdb_id`, `poster`, `media_type`, `backdrop`, `year`, and `overview`
+- Media and episode endpoints return TMDB detailed payloads as-is
+- This app does not include accounts or authentication
+- TMDB requests are performed with `aiohttp`
